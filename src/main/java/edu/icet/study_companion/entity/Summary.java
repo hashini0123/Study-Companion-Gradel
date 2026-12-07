@@ -9,11 +9,11 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class Summary {
     private Long id;
-    private Long documentId;
+    private Long document_id;
     private String summary_text;
     private String language;
     private String generated_by;
     private LocalDateTime generated_at;
-    private LocalDateTime createdAt;
+    private LocalDateTime created_at;
 
 }
