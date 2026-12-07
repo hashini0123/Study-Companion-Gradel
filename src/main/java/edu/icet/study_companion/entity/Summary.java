@@ -10,9 +10,10 @@ import java.time.LocalDateTime;
 public class Summary {
     private Long id;
     private Long documentId;
-    private String summaryText;
+    private String summary_text;
     private String language;
     private String generated_by;
     private LocalDateTime generated_at;
     private LocalDateTime createdAt;
+
 }
