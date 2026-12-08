@@ -40,4 +40,7 @@ public class OllamaService {
         }
         return response.path("message").path("content").asText();
     }
+
+    public String generateResponse(String prompt) {
+    }
 }
