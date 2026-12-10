@@ -2,6 +2,8 @@ package edu.icet.study_companion.entity;
 
 import lombok.*;
 
+import java.time.LocalDateTime;
+
 @Getter
 @Setter
 @AllArgsConstructor
@@ -16,5 +18,6 @@ public class Question {
     private String option_c;
     private String option_d;
     private String correct_option;
+    private LocalDateTime create_at;
 
 }
