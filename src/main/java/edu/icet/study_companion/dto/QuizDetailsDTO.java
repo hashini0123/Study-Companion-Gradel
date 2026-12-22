@@ -12,5 +12,7 @@ import java.util.List;
 public class QuizDetailsDTO {
     private Long id;
     private Long document_id;
+    private String title;
+    private Integer total_question;
     private List<QuizQuestionDTO> questions;
 }
