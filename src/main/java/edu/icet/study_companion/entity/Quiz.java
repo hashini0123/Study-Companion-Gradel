@@ -15,7 +15,7 @@ public class Quiz {
     private Long id;
     private Long document_id;
     private String title;
-    private int total_question;
+    private Integer total_question;
     private String difficulty;
     private String generated_by;
     private LocalDateTime created_at;
