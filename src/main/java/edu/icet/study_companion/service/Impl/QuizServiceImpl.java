@@ -1,6 +1,7 @@
 package edu.icet.study_companion.service.Impl;
 
 import edu.icet.study_companion.dto.*;
+import edu.icet.study_companion.entity.Document;
 import edu.icet.study_companion.entity.Question;
 import edu.icet.study_companion.entity.Quiz;
 import edu.icet.study_companion.entity.QuizAttempt;
@@ -32,8 +33,7 @@ public class QuizServiceImpl implements QuizService {
     @Override
     @Transactional
     public Long createQuiz(CreateQuizRequest request) {
-        // document නැත්නම් 404
-        documentGuard.getOwnedDocument(request.getDocument_id());
+        Document document = documentGuard.getOwnedDocument(request.getDocument_id());   // නැත්නම් 404
 
         List<Question> all = new ArrayList<>(questionRepository.findByDocumentId(request.getDocument_id()));
         if (all.isEmpty()) {
@@ -41,35 +41,46 @@ public class QuizServiceImpl implements QuizService {
                     "No questions for this document. Generate questions first.");
         }
 
-        // ඉල්ලපු ගණන විතරක් random ව ගන්නවා
         int count = (request.getCount() == null || request.getCount() < 1)
                 ? all.size() : Math.min(request.getCount(), all.size());
         Collections.shuffle(all);
-        List<Long> ids = all.subList(0, count).stream().map(Question::getId).toList();
 
-        Quiz quiz = new Quiz(null, currentUser.getId(), request.getDocument_id(), count, LocalDateTime.now());
-        return quizRepository.save(quiz, ids).getId();
+        String title = "Quiz - " + document.getFile_name();
+        if (title.length() > 100) {
+            title = title.substring(0, 100);
+        }
+        Quiz quiz = quizRepository.save(
+                new Quiz(null, request.getDocument_id(), title, count, "MEDIUM", "system", LocalDateTime.now()));
+
+        // තෝරගත්ත questions අලුත් quiz එකට copy කරනවා
+        for (Question q : all.subList(0, count)) {
+            questionRepository.save(new Question(null, quiz.getId(), q.getQuestion_text(),
+                    q.getOption_a(), q.getOption_b(), q.getOption_c(), q.getOption_d(), q.getCorrect_option()));
+        }
+        return quiz.getId();
     }
 
     @Override
     public QuizDetailsDTO getQuiz(Long id) {
         Quiz quiz = getOwnedQuiz(id);
         List<QuizQuestionDTO> questions = questionRepository.findByQuizId(id).stream()
-                .map(q -> new QuizQuestionDTO(q.getId(), q.getQuestion()))
+                .map(q -> new QuizQuestionDTO(q.getId(), q.getQuestion_text(),
+                        q.getOption_a(), q.getOption_b(), q.getOption_c(), q.getOption_d()))
                 .toList();
-        return new QuizDetailsDTO(quiz.getId(), quiz.getDocument_id(), questions);
+        return new QuizDetailsDTO(quiz.getId(), quiz.getDocument_id(), quiz.getTitle(),
+                quiz.getTotal_question(), questions);
     }
 
     @Override
     public QuizResultDTO submit(Long id, SubmitQuizRequest request) {
         getOwnedQuiz(id);
-        List<Question> questions = questionRepository.findByQuizId(id);
+        List<Question> questions = (List<Question>) questionRepository.findByQuizId(id);
         List<String> answers = request.getAnswer() == null ? List.of() : request.getAnswer();
 
         int marks = 0;
         for (int i = 0; i < questions.size(); i++) {
             if (i < answers.size() && answers.get(i) != null
-                    && normalize(answers.get(i)).equals(normalize(questions.get(i).getAnswer()))) {
+                    && answers.get(i).trim().equalsIgnoreCase(questions.get(i).getCorrect_option())) {
                 marks++;
             }
         }
@@ -88,14 +99,10 @@ public class QuizServiceImpl implements QuizService {
 
     private Quiz getOwnedQuiz(Long id) {
         Quiz quiz = quizRepository.findById(id);
-        if (quiz == null || !quiz.getUser_id().equals(currentUser.getId())) {
+        Long ownerId = (quiz == null) ? null : quizRepository.findOwnerId(id);
+        if (quiz == null || ownerId == null || !ownerId.equals(currentUser.getId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz not found");
         }
         return quiz;
-    }
-
-    // ලොකු/පොඩි අකුරු සහ punctuation නොසලකා compare කරනවා
-    private String normalize(String s) {
-        return s.toLowerCase().replaceAll("[^a-z0-9 ]", "").trim();
     }
 }
