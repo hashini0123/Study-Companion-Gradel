@@ -74,7 +74,7 @@ public class QuizServiceImpl implements QuizService {
     @Override
     public QuizResultDTO submit(Long id, SubmitQuizRequest request) {
         getOwnedQuiz(id);
-        List<Question> questions = (List<Question>) questionRepository.findByQuizId(id);
+        List<Question> questions = questionRepository.findByQuizId(id);
         List<String> answers = request.getAnswer() == null ? List.of() : request.getAnswer();
 
         int marks = 0;
