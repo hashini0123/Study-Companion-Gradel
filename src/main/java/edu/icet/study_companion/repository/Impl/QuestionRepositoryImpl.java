@@ -24,10 +24,8 @@ public class QuestionRepositoryImpl implements QuestionRepository {
         Question q = new Question();
         q.setId(rs.getLong("id"));
         q.setId(rs.getLong("document_id"));
-        q.setQuestion(rs.getString("question"));
+        q.setQuestion_text(rs.getString("question"));
         q.setCorrect_option(rs.getString("answer"));
-        Timestamp ts = rs.getTimestamp("created_at");
-        q.setCreate_at(ts != null ? ts.toLocalDateTime() : null);
         return q;
     };
 
@@ -39,9 +37,8 @@ public class QuestionRepositoryImpl implements QuestionRepository {
         jdbcTemplate.update(connection -> {
             PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, q.getId());
-            ps.setString(2, q.getQuestion());
+            ps.setString(2, q.getQuestion_text());
             ps.setString(3, q.getCorrect_option());
-            ps.setTimestamp(4, Timestamp.valueOf(q.getCreate_at()));
             return ps;
         }, keyHolder);
 
@@ -50,14 +47,14 @@ public class QuestionRepositoryImpl implements QuestionRepository {
     }
 
     @Override
-    public List<Question> findByDocumentId(Long documentId) {
-        return jdbcTemplate.query("SELECT * FROM questions WHERE document_id = ? ORDER BY id", mapper, documentId);
+    public List<Question> findByQuizId(Long quizId) {
+        return jdbcTemplate.query("SELECT * FROM questions WHERE quiz_id = ? ORDER BY id", mapper, quizId);
     }
 
     @Override
-    public List<Question> findByQuizId(Long quizId) {
-        String sql = "SELECT q.* FROM questions q JOIN quiz_questions qq ON qq.question_id = q.id "
-                + "WHERE qq.quiz_id = ? ORDER BY q.id";
-        return jdbcTemplate.query(sql, mapper, quizId);
+    public List<Question> findByDocumentId(Long documentId) {
+        String sql = "SELECT q.* FROM questions q JOIN quizzes z ON z.id = q.quiz_id "
+                + "WHERE z.document_id = ? AND z.generated_by = 'ollama' ORDER BY q.id";
+        return jdbcTemplate.query(sql, mapper, documentId);
     }
 }
