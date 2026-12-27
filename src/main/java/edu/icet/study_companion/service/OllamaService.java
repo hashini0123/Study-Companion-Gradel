@@ -2,9 +2,11 @@ package edu.icet.study_companion.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
@@ -42,5 +44,11 @@ public class OllamaService {
     }
 
     public String generateResponse(String prompt) {
+        try {
+            return ask(prompt);
+        } catch (Exception e) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "AI service is not available. Is Ollama running?");
+        }
     }
 }
