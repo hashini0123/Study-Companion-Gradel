@@ -26,7 +26,7 @@ public class SummaryServiceImpl implements SummaryService {
 
     @Override
     public SummaryDTO generate(Long documentId) {
-        // document නැත්නම් / මගේ නෙවෙයි නම් 404
+
         Document document = documentGuard.getOwnedDocument(documentId);
         String text = textExtractor.extract(document);
 
@@ -34,10 +34,17 @@ public class SummaryServiceImpl implements SummaryService {
                 + "(maximum 200 words). Return only the summary.\n\n" + text;
         String result = ollamaService.generateResponse(prompt);
 
-        summaryRepository.deleteByDocumentId(documentId);   // document එකකට එක summary එකයි
+        summaryRepository.deleteByDocumentId(documentId);
 
-        Summary summary = new Summary(null, documentId, result.trim(), LocalDateTime.now());
+        Summary summary = new Summary();
+        summary.setDocument_id(documentId);
+        summary.setSummary_text(result.trim());
+        summary.setLanguage("English");
+        summary.setGenerated_by("ollama");
+        summary.setGenerated_at(LocalDateTime.now());
+        summary.setCreated_at(LocalDateTime.now());
         return toDTO(summaryRepository.save(summary));
+
     }
 
     @Override
