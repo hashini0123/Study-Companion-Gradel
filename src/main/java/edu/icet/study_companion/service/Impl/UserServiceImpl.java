@@ -44,7 +44,7 @@ public class UserServiceImpl implements UserService {
         user.setUser_name(userDTO.getUser_name());
         user.setEmail(userDTO.getEmail());
         user.setPassword(passwordEncoder.encode(userDTO.getPassword()));
-        user.setRole(userDTO.getRole() != null ? userDTO.getRole() : "USER");
+        user.setRole("USER");
         user.setCreated_at(LocalDateTime.now());
 
         User savedUser = userRepository.save(user);
